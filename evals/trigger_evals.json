@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "description": "Positive and negative trigger evaluation prompts for tuning SKILL.md descriptions (Anthropic Agent Skills methodology).",
+  "cases": [
+    {
+      "id": "pm-pos-1",
+      "skill": "dev-pm-spec",
+      "should_trigger": true,
+      "prompt": "我有个想法想做个跨境电商自动调价工具，先别写代码，帮我把需求理清楚写份精简PRD并评估一下哪些该先砍掉。"
+    },
+    {
+      "id": "pm-pos-2",
+      "skill": "dev-pm-spec",
+      "should_trigger": true,
+      "prompt": "老板刚扔来一个模糊的AI客服需求，帮我做一次需求评审，挑战一下前提并给两个不同范围的方案。"
+    },
+    {
+      "id": "pm-neg-1",
+      "skill": "dev-pm-spec",
+      "should_trigger": false,
+      "prompt": "帮我看一下这个 FastAPI 接口的 SQL 索引为什么慢，顺便改一下查询语句。"
+    },
+    {
+      "id": "backend-pos-1",
+      "skill": "dev-backend-arch",
+      "should_trigger": true,
+      "prompt": "帮我设计一下多币种调价记录表的 PostgreSQL 表结构和 FastAPI CRUD 接口，注意金额精度和并发幂等。"
+    },
+    {
+      "id": "backend-pos-2",
+      "skill": "dev-backend-arch",
+      "should_trigger": true,
+      "prompt": "我们准备把本地 RAG 管线改成异步 WebSocket 流式输出，先帮我做一次架构评审并梳理异常路径。"
+    },
+    {
+      "id": "backend-neg-1",
+      "skill": "dev-backend-arch",
+      "should_trigger": false,
+      "prompt": "这个登录页的按钮配色太像 AI 模板了，帮我调一下 Tailwind 排版和空态样式。"
+    },
+    {
+      "id": "frontend-pos-1",
+      "skill": "dev-frontend-ui",
+      "should_trigger": true,
+      "prompt": "用 React + Tailwind 写一个任务监控后台页面，不要那种紫蓝渐变 AI 味，把加载态、空态、报错重试都补全。"
+    },
+    {
+      "id": "frontend-pos-2",
+      "skill": "dev-frontend-ui",
+      "should_trigger": true,
+      "prompt": "帮我审查一下 Vue 3 这个商品配置表单，手机端按钮挤变形了，而且快速点提交会发两次请求。"
+    },
+    {
+      "id": "frontend-neg-1",
+      "skill": "dev-frontend-ui",
+      "should_trigger": false,
+      "prompt": "帮我写一份 Dockerfile 和 Nginx 配置，把服务部署到 Linux 测试机上。"
+    },
+    {
+      "id": "qa-pos-1",
+      "skill": "dev-qa-review",
+      "should_trigger": true,
+      "prompt": "我刚写完这个分支的改动，准备合进 main 之前帮我做一次严格代码 review，重点找会炸生产的硬 bug。"
+    },
+    {
+      "id": "qa-pos-2",
+      "skill": "dev-qa-review",
+      "should_trigger": true,
+      "prompt": "导出 Excel 接口在数据为空的时候会报 500，帮我先复现写个 pytest 回归测试，再修复并跑通验证。"
+    },
+    {
+      "id": "qa-neg-1",
+      "skill": "dev-qa-review",
+      "should_trigger": false,
+      "prompt": "帮我规划一下下个月要做的新功能路线图和 MVP 范围。"
+    },
+    {
+      "id": "ops-pos-1",
+      "skill": "dev-ops-ship",
+      "should_trigger": true,
+      "prompt": "准备发版上线了，先帮我扫一下有没有把 .env 或 API key 漏进仓库，再出一下 PR 描述和回滚命令。"
+    },
+    {
+      "id": "ops-pos-2",
+      "skill": "dev-ops-ship",
+      "should_trigger": true,
+      "prompt": "写一个 FastAPI + Vue 的 docker-compose 和 Nginx 反代配置，注意 SSE 流式输出别被缓冲卡住。"
+    },
+    {
+      "id": "ops-neg-1",
+      "skill": "dev-ops-ship",
+      "should_trigger": false,
+      "prompt": "帮我把刚才踩的这个前端异步竞态坑写进我的开发 skill 里。"
+    },
+    {
+      "id": "evolve-pos-1",
+      "skill": "dev-skill-evolve",
+      "should_trigger": true,
+      "prompt": "把刚才 FastAPI 路由里用同步 requests 卡死事件循环的踩坑，补进 dev-backend-arch 的 Gotchas，同步并推送到 GitHub。"
+    },
+    {
+      "id": "evolve-pos-2",
+      "skill": "dev-skill-evolve",
+      "should_trigger": true,
+      "prompt": "先顺手帮我记一条 skill 改进灵感：Vue 弹窗关闭时要顺手重置表单校验状态，周末我统一整理。"
+    },
+    {
+      "id": "evolve-neg-1",
+      "skill": "dev-skill-evolve",
+      "should_trigger": false,
+      "prompt": "帮我把今天和朋友吃晚饭聊的感悟记进 Obsidian 碎碎念里。"
+    }
+  ]
+}

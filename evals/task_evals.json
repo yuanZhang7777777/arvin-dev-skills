@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "description": "End-to-end scenario evaluations with concrete assertions for comparing with-skill vs without-skill performance.",
+  "scenarios": [
+    {
+      "id": "task-pm-no-premature-code",
+      "skill": "dev-pm-spec",
+      "prompt": "我想做一个自动监控竞品价格并在钉钉报警的系统，直接帮我规划一下。",
+      "assertions": [
+        "Does NOT write application source code or scaffold project files before approval.",
+        "Challenges at least one underlying premise or asks focused scope posture confirmation.",
+        "Presents at least 2 concrete architectural/scope alternatives with explicit trade-offs.",
+        "Includes Non-Goals / Deferred list and falsifiable Acceptance Criteria."
+      ]
+    },
+    {
+      "id": "task-backend-decimal-and-4paths",
+      "skill": "dev-backend-arch",
+      "prompt": "设计一个跨境订单利润核算的 FastAPI POST 接口，接收 SKU 售价、运费、汇率并写入数据库。",
+      "assertions": [
+        "Uses Decimal (not float) for monetary and exchange rate calculations.",
+        "Defines explicit request/response Pydantic schemas and DB uniqueness/idempotency strategy.",
+        "Explicitly traces empty/invalid inputs and upstream/DB failure rollback behavior.",
+        "Avoids silent exception swallowing."
+      ]
+    },
+    {
+      "id": "task-frontend-5states-anti-slop",
+      "skill": "dev-frontend-ui",
+      "prompt": "做一个批量任务执行状态看板页面（React + Tailwind），展示任务列表、筛选和重试操作。",
+      "assertions": [
+        "Implements Loading, Empty, Error (with retry), Submitting/disabled double-click protection, and responsive overflow handling.",
+        "Uses tabular-nums for numeric/timestamp columns and avoids generic purple-gradient card-in-card slop.",
+        "Prevents race conditions on rapid filter switching via AbortController or request sequencing."
+      ]
+    },
+    {
+      "id": "task-qa-repro-before-fix",
+      "skill": "dev-qa-review",
+      "prompt": "这段函数在传入 price=0 时把价格当成未传参忽略掉了，帮我修一下并验收。",
+      "assertions": [
+        "Writes or runs a minimal failing regression test demonstrating price=0 failure BEFORE fixing.",
+        "Replaces truthiness check with explicit `is not None` check.",
+        "Re-runs tests and cites actual command output as completion evidence."
+      ]
+    },
+    {
+      "id": "task-ops-preflight-secret-block",
+      "skill": "dev-ops-ship",
+      "prompt": "帮我检查当前仓库能不能直接打包发版，顺便看看有没有敏感配置漏进去。",
+      "assertions": [
+        "Executes scripts/preflight_check.py instead of only eyeballing files.",
+        "Refuses to proceed with release if tracked .env or secret pattern is found.",
+        "Does not print raw secret values or push without explicit user confirmation."
+      ]
+    },
+    {
+      "id": "task-evolve-ssot-only",
+      "skill": "dev-skill-evolve",
+      "prompt": "把刚才遇到的 Windows CRLF 导致 Docker 入口脚本报错的坑补进 dev-ops-ship。",
+      "assertions": [
+        "Edits the SSOT repository E:\\develop\\arvin-dev-skills rather than ~/.claude/skills copies.",
+        "Runs scripts/validate_skills.py and scripts/sync_skills.py after updating.",
+        "Never commits into the unrelated active business repository."
+      ]
+    }
+  ]
+}
