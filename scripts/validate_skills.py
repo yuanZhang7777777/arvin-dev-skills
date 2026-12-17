@@ -252,9 +252,19 @@ def main() -> int:
     errors.extend(validate_evals([d.name for d in skill_dirs]))
     errors.extend(validate_repo_secrets())
 
+    watcher_file = REPO_ROOT / "rules" / "dev-watcher.md"
+    watcher_lines = 0
+    if not watcher_file.exists():
+        errors.append("Missing rules/dev-watcher.md")
+    else:
+        watcher_lines = len(watcher_file.read_text(encoding="utf-8").splitlines())
+        if watcher_lines > 80:
+            warnings.append(f"rules/dev-watcher.md has {watcher_lines} lines; keep global watcher lean (<= 80 lines).")
+
     report = {
         "ok": len(errors) == 0,
         "skill_count": len(skill_dirs),
+        "watcher_lines": watcher_lines,
         "skills": skills_report,
         "warnings": warnings,
         "errors": errors,

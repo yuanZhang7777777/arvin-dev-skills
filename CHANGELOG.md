@@ -2,6 +2,13 @@
 
 所有对本研发 Skill 套件的显著改动均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.1.0] - 2026-12-17
+
+### Added
+- 新增轻量全局观察哨规则 `rules/dev-watcher.md`（免背 Skill 名称自动按实质开发任务路由 + 小改动/非开发场景强制静音 + 4 大真实返工信号自动举手提示优化）。
+- 升级 `scripts/sync_skills.py`：同步 6 个 Skill 的同时，自动将 `rules/dev-watcher.md` 无损注入到 Codex（`~/.codex/AGENTS.md`）、Claude Code（`~/.claude/CLAUDE.md`）与 Antigravity / T3 Code 全局规则插件（`plugins/arvin-dev-watcher/rules/AGENTS.md`），支持 `--no-watcher` 参数按需关闭。
+- 升级 `scripts/validate_skills.py`：新增 `rules/dev-watcher.md` 存在性与篇幅上限检查。
+
 ## [1.0.0] - 2026-12-17
 
 ### Added

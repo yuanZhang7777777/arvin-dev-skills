@@ -50,9 +50,11 @@ arvin-dev-skills/
 ├── README.md
 ├── CHANGELOG.md
 ├── EVOLUTION_INBOX.md              # 紧急开发时顺手记一条摩擦/灵感，周末批量打磨
+├── rules/
+│   └── dev-watcher.md              # 全局观察哨：免背名自动路由 + 小事静音 + 4类返工自动举手提示
 ├── scripts/
 │   ├── validate_skills.py          # Anthropic 规范自动化校验（Frontmatter/行数/断链/脱敏/Eval）
-│   ├── sync_skills.py              # 一键同步到 E:\develop\Skills 及多端代理全局目录
+│   ├── sync_skills.py              # 一键同步 6 个 Skill + 全局观察哨到 Codex / Claude / Antigravity
 │   └── evolve_skill.py             # 跨会话演进 CLI（add-gotcha / inbox / status / release）
 ├── evals/
 │   ├── trigger_evals.json          # 正例 + 易误触发负例测试集（用于调优 description 触发率）
