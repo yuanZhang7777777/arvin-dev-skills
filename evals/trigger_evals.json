@@ -109,6 +109,30 @@
       "skill": "dev-skill-evolve",
       "should_trigger": false,
       "prompt": "帮我把今天和朋友吃晚饭聊的感悟记进 Obsidian 碎碎念里。"
+    },
+    {
+      "id": "orchestrate-pos-1",
+      "skill": "dev-orchestrate",
+      "should_trigger": true,
+      "prompt": "帮我做一个多渠道价格同步功能，包含后端定时任务、幂等入库和前端状态页，按我们的研发流程高质量完成。"
+    },
+    {
+      "id": "orchestrate-pos-2",
+      "skill": "dev-orchestrate",
+      "should_trigger": true,
+      "prompt": "在个人工作区里的 apps/portfolio 代码仓库里给文章页补一个目录联动状态，顺便修一下筛选竞态 bug。"
+    },
+    {
+      "id": "orchestrate-neg-1",
+      "skill": "dev-orchestrate",
+      "should_trigger": false,
+      "prompt": "帮我把今天下午在咖啡馆想到的一段生活感悟记进 Obsidian 碎碎念。"
+    },
+    {
+      "id": "orchestrate-neg-2",
+      "skill": "dev-orchestrate",
+      "should_trigger": false,
+      "prompt": "帮我把首页按钮文案从‘提交’直接改成‘立即保存’，别走流程。"
     }
   ]
 }

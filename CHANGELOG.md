@@ -2,6 +2,19 @@
 
 所有对本研发 Skill 套件的显著改动均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.2.0] - 2026-12-21
+
+### Added
+- 新增 T3 Code 全局多模型编排 Skill `skills/dev-orchestrate/`（含 4 份按需加载参考文档：`model-matrix.md`、`brief-templates.md`、`review-gates.md`、`rest-mode.md`），实现 **Gemini Neon (`xhigh`) 唯一对客沟通把关 + Codex GPT-6.3-Astra (`high`/`xhigh`, `default`) 承接重编码、干净上下文审查、发版前深度安全体检/运维脚本编写与踩坑根因提炼 + Claude 仅按点名调用** 的全流程轻量化闭环。
+- 新增按端分流的全局规则文件：
+  - `rules/orchestrator-gemini.md`（≤4 KB，仅同步到 Antigravity / T3 Code 插件 `arvin-dev-orchestrator`，杜绝推给 Codex 触发递归派活）；
+  - `rules/codex-child.md`（≤1.5 KB，仅同步到 `~/.codex/AGENTS.md` 独立标记块，通过 `【T3子代理】` 首行标记隔离全局副作用）。
+
+### Changed
+- 升级 `rules/dev-watcher.md`：静音阀门明确按“当前消息意图”判定（不按工作区一刀切），并将 6 个 `dev-*` Skill 与多模型编排对齐为检查清单与交接契约，返工提示仅由主控发出。
+- 升级 `scripts/sync_skills.py` 与 `scripts/validate_skills.py`：支持 7 个 Skill + 3 份规则按端精准分发，并新增单规则文件 ≤20 KB 安全红线检查（低于 Antigravity 24 KB 截断上限）。
+- 扩充 `evals/trigger_evals.json` 与 `evals/task_evals.json`，覆盖混合工作区意图路由与多模型协作端到端断言。
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

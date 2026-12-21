@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Validate all skills in arvin-dev-skills against Anthropic's Agent Skills specification:
+Validate all skills and rules in arvin-dev-skills against Anthropic's Agent Skills specification:
 - Standard YAML frontmatter (strictly 'name' and 'description' only for maximum cross-client portability)
 - Valid kebab-case name matching folder name (<= 64 chars, no reserved words)
 - Description <= 1024 chars
@@ -9,6 +9,7 @@ Validate all skills in arvin-dev-skills against Anthropic's Agent Skills specifi
 - Presence of Gotchas section
 - All local relative Markdown links resolve to existing files
 - All bundled Python scripts compile cleanly
+- Rule files exist and stay well below Antigravity's 24 KB per-file cap (<= 20,000 bytes each)
 - Zero hardcoded secrets / private credentials across the repository
 - Valid trigger_evals.json and task_evals.json with positive & negative coverage for every skill
 """
@@ -23,10 +24,18 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
+RULES_DIR = REPO_ROOT / "rules"
 EVALS_DIR = REPO_ROOT / "evals"
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+
+RULE_MAX_BYTES = 20_000  # Leave 4 KB safety headroom under Antigravity's 24,000-byte per-file cap
+REQUIRED_RULES = [
+    ("dev-watcher.md", 80),
+    ("orchestrator-gemini.md", 80),
+    ("codex-child.md", 50),
+]
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----")),
@@ -170,6 +179,29 @@ def validate_skill(skill_dir: Path) -> tuple[list[str], list[str], dict[str, obj
     return errors, warnings, meta
 
 
+def validate_rules() -> tuple[list[str], list[str], dict[str, dict[str, int]]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    stats: dict[str, dict[str, int]] = {}
+
+    for fname, max_lines in REQUIRED_RULES:
+        fpath = RULES_DIR / fname
+        if not fpath.exists():
+            errors.append(f"Missing rules/{fname}")
+            continue
+        raw = fpath.read_bytes()
+        text = raw.decode("utf-8")
+        byte_len = len(raw)
+        line_len = len(text.splitlines())
+        stats[fname] = {"bytes": byte_len, "lines": line_len}
+        if byte_len > RULE_MAX_BYTES:
+            errors.append(f"rules/{fname} is {byte_len} bytes (exceeds {RULE_MAX_BYTES}-byte safety limit below Antigravity's 24 KB cap).")
+        if line_len > max_lines:
+            warnings.append(f"rules/{fname} has {line_len} lines; keep always-on rule lean (<= {max_lines} lines).")
+
+    return errors, warnings, stats
+
+
 def validate_repo_secrets() -> list[str]:
     errors: list[str] = []
     skip_dirs = {".git", "__pycache__", ".venv", "venv"}
@@ -178,7 +210,6 @@ def validate_repo_secrets() -> list[str]:
             continue
         if path.suffix.lower() not in {".md", ".py", ".json", ".yml", ".yaml", ".txt"}:
             continue
-        # Skip the regex definition files themselves
         if path.name in {"validate_skills.py", "preflight_check.py"}:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
@@ -249,22 +280,16 @@ def main() -> int:
         except py_compile.PyCompileError as exc:
             errors.append(f"scripts/{py_file.name}: Python syntax error: {exc.msg}")
 
+    r_errors, r_warnings, rule_stats = validate_rules()
+    errors.extend(r_errors)
+    warnings.extend(r_warnings)
     errors.extend(validate_evals([d.name for d in skill_dirs]))
     errors.extend(validate_repo_secrets())
-
-    watcher_file = REPO_ROOT / "rules" / "dev-watcher.md"
-    watcher_lines = 0
-    if not watcher_file.exists():
-        errors.append("Missing rules/dev-watcher.md")
-    else:
-        watcher_lines = len(watcher_file.read_text(encoding="utf-8").splitlines())
-        if watcher_lines > 80:
-            warnings.append(f"rules/dev-watcher.md has {watcher_lines} lines; keep global watcher lean (<= 80 lines).")
 
     report = {
         "ok": len(errors) == 0,
         "skill_count": len(skill_dirs),
-        "watcher_lines": watcher_lines,
+        "rules": rule_stats,
         "skills": skills_report,
         "warnings": warnings,
         "errors": errors,

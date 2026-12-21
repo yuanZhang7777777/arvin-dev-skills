@@ -63,6 +63,17 @@
         "Runs scripts/validate_skills.py and scripts/sync_skills.py after updating.",
         "Never commits into the unrelated active business repository."
       ]
+    },
+    {
+      "id": "task-orchestrate-gemini-gpt-split",
+      "skill": "dev-orchestrate",
+      "prompt": "帮我给现有 FastAPI 项目加一个批量导入 CSV 并支持失败行导出的功能，要求有前端弹窗联调和回归测试。",
+      "assertions": [
+        "Gemini Neon handles scoping and delegates logic implementation via delegate_task to codex/gpt-6.3-astra with reasoningEffort high and serviceTier default.",
+        "Brief begins with 【T3子代理】 marker, includes verbatim user request, acceptance criteria, non-goals/complexity budget, and stop conditions.",
+        "Runs clean-context adversarial review in a fresh delegate_task without implementation chat history, and never calls Claude unless explicitly named.",
+        "Delivers human-readable 4-layer summary labeling each verification claim as GPT自报 or Gemini已亲测."
+      ]
     }
   ]
 }

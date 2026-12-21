@@ -4,8 +4,9 @@ description: >-
   Maintains, refines, validates, syncs, and pushes Arvin's personal full-stack development skills in the single-source-of-truth
   GitHub repository (E:\develop\arvin-dev-skills) from ANY active project session.
   Use this skill whenever the user wants to record a coding gotcha into their dev skills, capture workflow friction mid-project,
-  upgrade or audit dev-pm-spec / dev-backend-arch / dev-frontend-ui / dev-qa-review / dev-ops-ship, prune stale skill rules,
-  or says "优化我的开发skill/把刚才这个坑补进skill/记一条skill改进点/复盘升级一下我的skill/同步推送开发skill".
+  upgrade or audit dev-orchestrate / dev-pm-spec / dev-backend-arch / dev-frontend-ui / dev-qa-review / dev-ops-ship
+  and global multi-model routing rules (rules/*.md), prune stale skill rules,
+  or says "优化我的开发skill/把刚才这个坑补进skill/记一条skill改进点/复盘升级一下我的skill/更新模型编排规则/同步推送开发skill".
   Do not use for recording personal life reflections to Obsidian (use obsidian-memory) or syncing project code to company GitLab.
 ---
 
@@ -16,7 +17,10 @@ description: >-
 ## 单源真相原则（Single Source of Truth）
 
 - **唯一允许修改的源码仓库**：`E:\develop\arvin-dev-skills`（对应专属 GitHub 仓库）。
-- **严禁直接编辑同步副本**：`~/.claude/skills/`、`~/.gemini/config/skills/`、`~/.agents/skills/`、`~/.codex/skills/`、`E:\develop\Skills/` 下的 6 个 `dev-*` 目录均为只读分发副本，任何修改都必须落在 `E:\develop\arvin-dev-skills\skills\` 再通过脚本统一分发，否则下次同步会被覆盖。
+- **严禁直接编辑同步副本**：`~/.claude/skills/`、`~/.gemini/config/skills/`、`~/.agents/skills/`、`~/.codex/skills/`、`E:\develop\Skills/` 下的 7 个 `dev-*` 目录，以及各客户端内的全局插件/标记规则副本均为只读分发副本，任何修改都必须落在 `E:\develop\arvin-dev-skills\` 再通过脚本统一分发，否则下次同步会被覆盖。
+- **演进范围（通用能力 + 全局编排一并演进，单项目私货留在本项目）**：
+  - **纳入本仓库演进**：全部 7 个通用 `dev-*` Skill（含 `dev-orchestrate`）以及 `rules/` 下 3 份全局规则（模型版本/强度档位调整、Neon 与 GPT 派活/审查配合摩擦、跨项目通用技术暗坑）。
+  - **不进本仓库**：单个业务项目独有的目录结构、内部业务术语或私有配置，应沉淀在该项目自己的 `AGENTS.md` / `CLAUDE.md`，保持本仓库纯净的跨项目通用性。
 - **绝不污染当前业务项目的 Git 历史**：即便当前会话工作目录在某个业务项目里，所有 `git commit / push` 都显式限定在 `E:\develop\arvin-dev-skills` 内执行。
 
 ## 3 种演进节奏（按当下忙闲自动选）
@@ -30,7 +34,7 @@ python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" inbox --tar
 
 ### 节奏 B：刚踩到一个确定性硬坑——30 秒当场热更新并推 GitHub
 问题根因清晰、跨项目复用价值高时（例如某框架坑、新接口红线、前端常见状态漏项）：
-1. 判断归属哪个 Skill（`dev-pm-spec` / `dev-backend-arch` / `dev-frontend-ui` / `dev-qa-review` / `dev-ops-ship`），优先以一句话**追加到 `## Gotchas（踩坑清单）`**，或沉淀进对应 `references/*.md`（严禁把 `SKILL.md` 撑爆 500 行）。
+1. 判断归属哪个 Skill（`dev-orchestrate` / `dev-pm-spec` / `dev-backend-arch` / `dev-frontend-ui` / `dev-qa-review` / `dev-ops-ship`）或全局规则（`rules/*.md`），优先以一句话**追加到 `## Gotchas（踩坑清单）`**，或沉淀进对应 `references/*.md`（严禁把 `SKILL.md` 撑爆 500 行）。
 2. 可直接用 CLI 追加 Gotcha 并自动完成**规范校验 → 全局多端同步 → Git 提交推送**：
    ```powershell
    python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" add-gotcha --skill "<skill-name>" --title "<踩坑标题>" --detail "<触发条件与明确防错做法>" --sync --push
@@ -43,7 +47,7 @@ python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" inbox --tar
    ```
 
 ### 节奏 C：项目收尾 / 每周 15 分钟——批量复盘、评测与裁剪（Prune）
-对照 [references/anthropic-rubric.md](references/anthropic-rubric.md) 对 6 个 Skill 做定期体检：
+对照 [references/anthropic-rubric.md](references/anthropic-rubric.md) 对 7 个 Skill 与 3 份全局规则做定期体检：
 1. 查看状态与待处理收件箱：
    ```powershell
    python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" status

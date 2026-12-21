@@ -2,12 +2,15 @@
 # -*- coding: utf-8 -*-
 r"""
 Sync all skills from E:\develop\arvin-dev-skills\skills\* as real directories
-(never Windows NTFS junctions) into local multi-agent skill roots, and optionally
-install/update the lightweight global auto-routing & rework-evolution watcher rule
-across Codex (~/.codex/AGENTS.md), Claude Code (~/.claude/CLAUDE.md), and
-Antigravity / T3 Code plugins.
+(never Windows NTFS junctions) into local multi-agent skill roots, and distribute
+target-specific global rules without cross-contaminating orchestrator vs child roles:
+- rules/dev-watcher.md        -> Codex (~/.codex/AGENTS.md), Claude (~/.claude/CLAUDE.md),
+                                 and Antigravity/T3 plugin `arvin-dev-watcher`
+- rules/orchestrator-gemini.md -> ONLY Antigravity/T3 plugin `arvin-dev-orchestrator`
+                                 (never pushed to Codex, avoiding recursive delegation!)
+- rules/codex-child.md        -> ONLY Codex (~/.codex/AGENTS.md) delimited block
 
-Only updates skills/plugin/delimited block owned by this repository; never modifies
+Only updates skills/plugins/delimited blocks owned by this repository; never modifies
 or deletes unrelated personal skills or existing user rules.
 """
 
@@ -24,12 +27,19 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
-WATCHER_SRC = REPO_ROOT / "rules" / "dev-watcher.md"
+RULES_DIR = REPO_ROOT / "rules"
+WATCHER_SRC = RULES_DIR / "dev-watcher.md"
+ORCHESTRATOR_SRC = RULES_DIR / "orchestrator-gemini.md"
+CODEX_CHILD_SRC = RULES_DIR / "codex-child.md"
 HOME = Path.home()
 
-BEGIN_MARKER = "<!-- BEGIN ARVIN-DEV-SKILLS WATCHER -->"
-END_MARKER = "<!-- END ARVIN-DEV-SKILLS WATCHER -->"
-PLUGIN_NAME = "arvin-dev-watcher"
+WATCHER_BEGIN = "<!-- BEGIN ARVIN-DEV-SKILLS WATCHER -->"
+WATCHER_END = "<!-- END ARVIN-DEV-SKILLS WATCHER -->"
+CODEX_CHILD_BEGIN = "<!-- BEGIN ARVIN-CODEX-CHILD -->"
+CODEX_CHILD_END = "<!-- END ARVIN-CODEX-CHILD -->"
+
+WATCHER_PLUGIN_NAME = "arvin-dev-watcher"
+ORCHESTRATOR_PLUGIN_NAME = "arvin-dev-orchestrator"
 
 IGNORE_PATTERNS = shutil.ignore_patterns(
     "__pycache__", "*.pyc", ".DS_Store", "Thumbs.db", ".git", "node_modules", ".venv", "venv"
@@ -79,12 +89,18 @@ def discover_repo_skills() -> list[Path]:
     )
 
 
-def upsert_marked_block(target_file: Path, rule_text: str, dry_run: bool) -> str:
-    block = f"{BEGIN_MARKER}\n{rule_text.strip()}\n{END_MARKER}"
+def upsert_marked_block(
+    target_file: Path,
+    rule_text: str,
+    begin_marker: str,
+    end_marker: str,
+    dry_run: bool,
+) -> str:
+    block = f"{begin_marker}\n{rule_text.strip()}\n{end_marker}"
     if target_file.exists():
         existing = target_file.read_text(encoding="utf-8")
         pattern = re.compile(
-            re.escape(BEGIN_MARKER) + r".*?" + re.escape(END_MARKER),
+            re.escape(begin_marker) + r".*?" + re.escape(end_marker),
             re.DOTALL,
         )
         if pattern.search(existing):
@@ -112,7 +128,6 @@ def discover_antigravity_plugin_roots() -> list[Path]:
             cfg = child / "config"
             if cfg.is_dir():
                 roots.append(cfg / "plugins")
-    # Deduplicate by resolved path if existing, else string
     dedup: list[Path] = []
     seen: set[str] = set()
     for r in roots:
@@ -123,10 +138,10 @@ def discover_antigravity_plugin_roots() -> list[Path]:
     return dedup
 
 
-def sync_antigravity_plugin(plugin_root: Path, rule_text: str, dry_run: bool) -> str:
-    plugin_dir = plugin_root / PLUGIN_NAME
+def sync_antigravity_plugin(plugin_root: Path, plugin_name: str, rule_text: str, dry_run: bool) -> str:
+    plugin_dir = plugin_root / plugin_name
     manifest = {
-        "name": PLUGIN_NAME,
+        "name": plugin_name,
         "author": "Arvin Liu",
         "repository": "https://github.com/yuanZhang7777777/arvin-dev-skills",
     }
@@ -141,30 +156,56 @@ def sync_antigravity_plugin(plugin_root: Path, rule_text: str, dry_run: bool) ->
     return str(plugin_dir)
 
 
-def sync_watcher_everywhere(dry_run: bool) -> dict[str, object]:
-    if not WATCHER_SRC.exists():
-        return {"skipped": True, "reason": f"Missing {WATCHER_SRC}"}
+def sync_rules_everywhere(dry_run: bool) -> dict[str, object]:
+    report: dict[str, object] = {
+        "watcher_markdown_targets": {},
+        "watcher_antigravity_plugins": [],
+        "orchestrator_antigravity_plugins": [],
+        "codex_child_targets": {},
+    }
+    ag_roots = discover_antigravity_plugin_roots()
 
-    rule_text = WATCHER_SRC.read_text(encoding="utf-8")
-    report: dict[str, object] = {"source": str(WATCHER_SRC), "markdown_targets": {}, "antigravity_plugins": []}
+    # 1. Shared dev-watcher rule -> Codex / Claude / Antigravity
+    if WATCHER_SRC.exists():
+        watcher_text = WATCHER_SRC.read_text(encoding="utf-8")
+        md_targets: dict[str, str] = {}
+        for md_path in [HOME / ".codex" / "AGENTS.md", HOME / ".claude" / "CLAUDE.md"]:
+            if md_path.parent.exists():
+                md_targets[str(md_path)] = upsert_marked_block(
+                    md_path, watcher_text, WATCHER_BEGIN, WATCHER_END, dry_run=dry_run
+                )
+        report["watcher_markdown_targets"] = md_targets
+        report["watcher_antigravity_plugins"] = [
+            sync_antigravity_plugin(proot, WATCHER_PLUGIN_NAME, watcher_text, dry_run=dry_run)
+            for proot in ag_roots
+        ]
 
-    md_targets: dict[str, str] = {}
-    for md_path in [HOME / ".codex" / "AGENTS.md", HOME / ".claude" / "CLAUDE.md"]:
-        if md_path.parent.exists():
-            md_targets[str(md_path)] = upsert_marked_block(md_path, rule_text, dry_run=dry_run)
-    report["markdown_targets"] = md_targets
+    # 2. Gemini orchestrator rule -> ONLY Antigravity / T3 Code plugins (NEVER Codex)
+    if ORCHESTRATOR_SRC.exists():
+        orch_text = ORCHESTRATOR_SRC.read_text(encoding="utf-8")
+        report["orchestrator_antigravity_plugins"] = [
+            sync_antigravity_plugin(proot, ORCHESTRATOR_PLUGIN_NAME, orch_text, dry_run=dry_run)
+            for proot in ag_roots
+        ]
 
-    ag_plugins: list[str] = []
-    for proot in discover_antigravity_plugin_roots():
-        ag_plugins.append(sync_antigravity_plugin(proot, rule_text, dry_run=dry_run))
-    report["antigravity_plugins"] = ag_plugins
+    # 3. Codex child isolation rule -> ONLY ~/.codex/AGENTS.md
+    if CODEX_CHILD_SRC.exists():
+        codex_md = HOME / ".codex" / "AGENTS.md"
+        if codex_md.parent.exists():
+            child_text = CODEX_CHILD_SRC.read_text(encoding="utf-8")
+            report["codex_child_targets"] = {
+                str(codex_md): upsert_marked_block(
+                    codex_md, child_text, CODEX_CHILD_BEGIN, CODEX_CHILD_END, dry_run=dry_run
+                )
+            }
+
     return report
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Sync arvin-dev-skills and watcher rule across local agent clients.")
+    parser = argparse.ArgumentParser(description="Sync arvin-dev-skills and target-specific global rules across local agent clients.")
     parser.add_argument("--dry-run", action="store_true", help="Report planned targets without writing files")
-    parser.add_argument("--no-watcher", action="store_true", help="Sync only skills/* without updating global watcher rules")
+    parser.add_argument("--no-watcher", action="store_true", help="Sync only skills/* without updating global rules")
     args = parser.parse_args()
 
     skills = discover_repo_skills()
@@ -183,7 +224,7 @@ def main() -> int:
             names.append(src.name)
         synced[str(root)] = names
 
-    watcher_report = None if args.no_watcher else sync_watcher_everywhere(dry_run=args.dry_run)
+    rules_report = None if args.no_watcher else sync_rules_everywhere(dry_run=args.dry_run)
 
     print(
         json.dumps(
@@ -194,7 +235,7 @@ def main() -> int:
                 "skill_count": len(skills),
                 "skills": [s.name for s in skills],
                 "targets": synced,
-                "watcher": watcher_report,
+                "rules": rules_report,
             },
             ensure_ascii=False,
             indent=2,

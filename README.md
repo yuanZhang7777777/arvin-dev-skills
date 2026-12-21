@@ -10,7 +10,7 @@
 
 | 维度 | 原版 `gstack` 的痛点 | 本仓库按 Anthropic 规范的重构 |
 | --- | --- | --- |
-| **体积与聚焦** | 60+ Skill 蔓延（含 iOS、Ubicloud、GBrain 等），易造成路由污染 | 收敛为 **6 个正交核心工序 Skill**（产品 / 后端架构 / 前端 UI / 测审合一 / 运维安全 / 跨会话演进） |
+| **体积与聚焦** | 60+ Skill 蔓延（含 iOS、Ubicloud、GBrain 等），易造成路由污染 | 收敛为 **7 个正交核心工序 Skill**（多模型编排 / 产品 / 后端架构 / 前端 UI / 测审合一 / 运维安全 / 跨会话演进） |
 | **可移植性** | 强绑定 Claude Code Hooks、Bun 编译二进制、macOS 脚本与私有遥测 | 严格遵循 `agentskills.io` 标准：YAML 仅保留 `name` + `description`，脚本全部纯 Python 3 跨平台 |
 | **渐进式披露** | 部分 `SKILL.md` 超 700–1000 行，且依赖模板编译链路 | 严格执行 **3 层渐进式披露**：L1 触发元数据 → L2 精炼主流程（<220 行）→ L3 按需 `references/` 与 `scripts/` |
 | **防空洞人设** | 容易流于“你是资深专家”式提示词 | 改写为**明确交接物 + 证据门禁 + 高频 `Gotchas` 踩坑清单**，并针对 Python/FastAPI + React/Vue/TS + Docker/Linux 实战场景优化 |
@@ -18,9 +18,12 @@
 
 ---
 
-## 6 个核心 Skill 全景图
+## 7 个核心 Skill 全景图
 
 ```text
+  [0] dev-orchestrate    T3 Code 多模型协作编排（Gemini Neon xhigh 沟通把关 + GPT-6.3-Astra high/xhigh 编码与独立审查）
+          │
+          ▼
   [1] dev-pm-spec        产品与范围把关（需求澄清 / 4种范围姿态 / 前提质疑 / 精简 PRD）
           │
           ▼  产出：可执行 PRD + 非目标清单 + 验收标准 + ASCII 业务流图
@@ -51,15 +54,18 @@ arvin-dev-skills/
 ├── CHANGELOG.md
 ├── EVOLUTION_INBOX.md              # 紧急开发时顺手记一条摩擦/灵感，周末批量打磨
 ├── rules/
-│   └── dev-watcher.md              # 全局观察哨：免背名自动路由 + 小事静音 + 4类返工自动举手提示
+│   ├── dev-watcher.md              # 通用观察哨：按消息意图静音 + Skill 检查清单路由 + 返工举手提示
+│   ├── orchestrator-gemini.md      # 仅推 Antigravity/T3：Gemini Neon 主控 + GPT 执行/审查硬分工
+│   └── codex-child.md              # 仅推 Codex：见【T3子代理】标记跳过全局副作用，防串台递归
 ├── scripts/
-│   ├── validate_skills.py          # Anthropic 规范自动化校验（Frontmatter/行数/断链/脱敏/Eval）
-│   ├── sync_skills.py              # 一键同步 6 个 Skill + 全局观察哨到 Codex / Claude / Antigravity
+│   ├── validate_skills.py          # Anthropic 规范校验（Frontmatter/行数/断链/规则≤20KB/脱敏/Eval）
+│   ├── sync_skills.py              # 一键同步 7 个 Skill + 3 份按端分流全局规则到多客户端
 │   └── evolve_skill.py             # 跨会话演进 CLI（add-gotcha / inbox / status / release）
 ├── evals/
-│   ├── trigger_evals.json          # 正例 + 易误触发负例测试集（用于调优 description 触发率）
+│   ├── trigger_evals.json          # 正例 + 易误触发负例测试集（含混合工作区意图路由回归）
 │   └── task_evals.json             # 端到端研发任务回归用例与断言
 └── skills/
+    ├── dev-orchestrate/
     ├── dev-pm-spec/
     ├── dev-backend-arch/
     ├── dev-frontend-ui/
