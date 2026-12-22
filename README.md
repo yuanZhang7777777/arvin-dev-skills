@@ -64,6 +64,8 @@ arvin-dev-skills/
 ├── evals/
 │   ├── trigger_evals.json          # 正例 + 易误触发负例测试集（含混合工作区意图路由回归）
 │   └── task_evals.json             # 端到端研发任务回归用例与断言
+├── tests/
+│   └── test_preflight.py           # preflight_check.py 标准库回归单测（中文路径/上游差异/CRLF区分）
 └── skills/
     ├── dev-orchestrate/
     ├── dev-pm-spec/

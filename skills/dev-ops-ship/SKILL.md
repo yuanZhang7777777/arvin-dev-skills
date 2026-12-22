@@ -37,7 +37,7 @@ python -X utf8 "<SKILL_DIR>/scripts/preflight_check.py" --repo "."
 - 未提交改动与未跟踪文件清单；
 - 是否误追踪 `.env` / `*.pem` / `*.key` 等敏感文件；
 - 当前 diff 中是否命中疑似硬编码 API Key / Token / 私钥块（仅报文件名与行号，绝不回显明文）；
-- 变更 `.py` 文件的基础语法编译检查，以及 `.sh` 脚本是否含 Windows CRLF（`\r\n`）换行（命中即阻断并提示转 LF + `.gitattributes`）。
+- 变更 `.py` 文件的基础语法编译检查，以及 `.sh` 脚本是否含 Windows CRLF（`\r\n`）换行（已跟踪文件区分索引 `i/crlf` 阻断 vs 仅工作区 `w/crlf` 警告；未跟踪新 `.sh` 按字节阻断；同时自动纳入已提交未推送的 `@{u}...HEAD` 差异与中文路径）。
 
 > **门禁**：若 `secret_findings`、`tracked_sensitive_files`、`python_syntax_errors` 或 `crlf_shell_scripts` 非空，**立即中止发布**，先修复或清理密钥并核查是否需要轮换泄露凭证。
 
@@ -59,7 +59,7 @@ python -X utf8 "<SKILL_DIR>/scripts/preflight_check.py" --repo "."
 
 ## 配套文件（按需读取）
 
-- `scripts/preflight_check.py`：跨平台确定性发布预检脚本（分支、敏感文件、正则密钥扫描、Python 语法预检）。
+- `scripts/preflight_check.py`：跨平台确定性发布预检脚本（分支、中文路径安全、未提交+已提交未推送差异、敏感文件、正则密钥扫描、Python 语法与 `.sh` CRLF 索引/工作区区分检查）。
 - [references/destructive-guardrails.md](references/destructive-guardrails.md)：Windows PowerShell / cmd 与 Linux / SQL / Git / Docker 高危命令完整对照表。
 - [references/deploy-checklist.md](references/deploy-checklist.md)：Docker Compose、Linux SSH / Nginx / Systemd 上线检查与回滚操作手册。
 

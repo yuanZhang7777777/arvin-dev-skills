@@ -17,9 +17,7 @@ Validate all skills and rules in arvin-dev-skills against Anthropic's Agent Skil
 from __future__ import annotations
 
 import json
-import py_compile
 import re
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +29,9 @@ NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 RULE_MAX_BYTES = 20_000  # Leave 4 KB safety headroom under Antigravity's 24,000-byte per-file cap
+ORCHESTRATOR_WARN_BYTES = 4_000
+RETIRED_MODELS = ("gpt-6.2-astra", "gemini-4-carbon")
+MODEL_RE = re.compile(r"\b(?:gpt|gemini)-[a-z0-9]+(?:[.-][a-z0-9]+)*\b")
 REQUIRED_RULES = [
     ("dev-watcher.md", 80),
     ("orchestrator-gemini.md", 80),
@@ -94,6 +95,22 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str, list[str]]:
     return data, body, errors
 
 
+def check_python(path: Path, errors: list[str]) -> None:
+    try:
+        compile(path.read_bytes(), str(path), "exec", dont_inherit=True)
+    except (SyntaxError, ValueError) as exc:
+        errors.append(f"{path.relative_to(REPO_ROOT)}: Python syntax error: {exc}")
+
+
+def check_links(path: Path, text: str, errors: list[str]) -> None:
+    for target in LINK_RE.findall(text):
+        if target.startswith(("http://", "https://", "mailto:", "#", "file://")):
+            continue
+        clean = target.split("#", 1)[0].strip()
+        if clean and not (path.parent / clean).exists():
+            errors.append(f"{path.relative_to(REPO_ROOT)}: Broken relative link '{target}'.")
+
+
 def validate_skill(skill_dir: Path) -> tuple[list[str], list[str], dict[str, object]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -139,23 +156,14 @@ def validate_skill(skill_dir: Path) -> tuple[list[str], list[str], dict[str, obj
     if "## Gotchas" not in body:
         warnings.append(f"{skill_dir.name}: Missing '## Gotchas' section.")
 
-    # Verify relative links resolve
-    for target in LINK_RE.findall(body):
-        if target.startswith(("http://", "https://", "mailto:", "#", "file://")):
-            continue
-        clean = target.split("#", 1)[0].strip()
-        if not clean:
-            continue
-        resolved = (skill_dir / clean).resolve()
-        if not resolved.exists():
-            errors.append(f"{skill_dir.name}: Broken relative link '{target}'.")
+    check_links(skill_md, body, errors)
+    references = list((skill_dir / "references").glob("*.md"))
+    for ref in references:
+        check_links(ref, ref.read_text(encoding="utf-8"), errors)
 
     # Compile any bundled python scripts
     for py_file in skill_dir.rglob("*.py"):
-        try:
-            py_compile.compile(str(py_file), doraise=True)
-        except py_compile.PyCompileError as exc:
-            errors.append(f"{skill_dir.name}: Python syntax error in {py_file.name}: {exc.msg}")
+        check_python(py_file, errors)
 
     gotcha_count = 0
     in_gotchas = False
@@ -173,10 +181,37 @@ def validate_skill(skill_dir: Path) -> tuple[list[str], list[str], dict[str, obj
         "lines": line_count,
         "description_chars": len(desc),
         "gotchas": gotcha_count,
-        "references": len(list((skill_dir / "references").glob("*.md"))) if (skill_dir / "references").exists() else 0,
+        "references": len(references),
         "scripts": len(list((skill_dir / "scripts").glob("*.py"))) if (skill_dir / "scripts").exists() else 0,
     }
     return errors, warnings, meta
+
+
+def validate_models() -> list[str]:
+    errors: list[str] = []
+    orchestrate = SKILLS_DIR / "dev-orchestrate"
+    rule = RULES_DIR / "orchestrator-gemini.md"
+    matrix = orchestrate / "references" / "model-matrix.md"
+    for root in (RULES_DIR, orchestrate):
+        for path in root.rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            for model in RETIRED_MODELS:
+                if model in text:
+                    errors.append(f"{path.relative_to(REPO_ROOT)}: Retired model ID '{model}'.")
+
+    if not matrix.is_file():
+        errors.append(f"Missing {matrix.relative_to(REPO_ROOT)}")
+    elif rule.is_file():
+        # 只对照参数表中的主模型，降级链允许使用其他 ID。
+        rows = [line for line in matrix.read_text(encoding="utf-8").splitlines() if line.startswith("|")]
+        expected = set(MODEL_RE.findall("\n".join(rows)))
+        actual = set(MODEL_RE.findall(rule.read_text(encoding="utf-8")))
+        for prefix in ("gemini-", "gpt-"):
+            ids = sorted(m for m in expected if m.startswith(prefix))
+            used = sorted(m for m in actual if m.startswith(prefix))
+            if len(ids) != 1 or ids != used:
+                errors.append(f"Primary model mismatch: {rule.name} {used} vs {matrix.name} {ids}.")
+    return errors
 
 
 def validate_rules() -> tuple[list[str], list[str], dict[str, dict[str, int]]]:
@@ -196,6 +231,8 @@ def validate_rules() -> tuple[list[str], list[str], dict[str, dict[str, int]]]:
         stats[fname] = {"bytes": byte_len, "lines": line_len}
         if byte_len > RULE_MAX_BYTES:
             errors.append(f"rules/{fname} is {byte_len} bytes (exceeds {RULE_MAX_BYTES}-byte safety limit below Antigravity's 24 KB cap).")
+        elif fname == "orchestrator-gemini.md" and byte_len > ORCHESTRATOR_WARN_BYTES:
+            warnings.append(f"rules/{fname} is {byte_len} bytes; move details to references/ (aim for <= {ORCHESTRATOR_WARN_BYTES} bytes).")
         if line_len > max_lines:
             warnings.append(f"rules/{fname} has {line_len} lines; keep always-on rule lean (<= {max_lines} lines).")
 
@@ -274,14 +311,13 @@ def main() -> int:
         if meta:
             skills_report.append(meta)
 
-    for py_file in (REPO_ROOT / "scripts").glob("*.py"):
-        try:
-            py_compile.compile(str(py_file), doraise=True)
-        except py_compile.PyCompileError as exc:
-            errors.append(f"scripts/{py_file.name}: Python syntax error: {exc.msg}")
+    for folder in ("scripts", "tests"):
+        for py_file in (REPO_ROOT / folder).glob("*.py"):
+            check_python(py_file, errors)
 
     r_errors, r_warnings, rule_stats = validate_rules()
     errors.extend(r_errors)
+    errors.extend(validate_models())
     warnings.extend(r_warnings)
     errors.extend(validate_evals([d.name for d in skill_dirs]))
     errors.extend(validate_repo_secrets())

@@ -23,6 +23,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +33,9 @@ WATCHER_SRC = RULES_DIR / "dev-watcher.md"
 ORCHESTRATOR_SRC = RULES_DIR / "orchestrator-gemini.md"
 CODEX_CHILD_SRC = RULES_DIR / "codex-child.md"
 HOME = Path.home()
+GEMINI_ONLY_SKILLS = {"dev-orchestrate"}
+LOCAL_HUB = Path(r"E:\develop\Skills")
+GEMINI_ROOT = HOME / ".gemini" / "config" / "skills"
 
 WATCHER_BEGIN = "<!-- BEGIN ARVIN-DEV-SKILLS WATCHER -->"
 WATCHER_END = "<!-- END ARVIN-DEV-SKILLS WATCHER -->"
@@ -58,8 +62,8 @@ def remove_safely(path: Path) -> None:
     if not path.exists() and not path.is_symlink() and not is_reparse_or_link(path):
         return
     if is_reparse_or_link(path):
-        if os.name == "nt":
-            subprocess.run(["cmd", "/c", "rmdir", str(path)], check=True, capture_output=True)
+        if os.name == "nt" and not path.is_symlink():
+            path.rmdir()
         else:
             path.unlink()
     elif path.is_dir():
@@ -72,11 +76,10 @@ def get_skill_target_roots() -> list[Path]:
     targets = [
         HOME / ".agents" / "skills",
         HOME / ".claude" / "skills",
-        HOME / ".gemini" / "config" / "skills",
+        GEMINI_ROOT,
     ]
-    local_hub = Path(r"E:\develop\Skills")
-    if local_hub.exists() and local_hub.is_dir():
-        targets.insert(0, local_hub)
+    if LOCAL_HUB.is_dir():
+        targets.insert(0, LOCAL_HUB)
     return targets
 
 
@@ -202,15 +205,25 @@ def sync_rules_everywhere(dry_run: bool) -> dict[str, object]:
     return report
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Sync arvin-dev-skills and target-specific global rules across local agent clients.")
-    parser.add_argument("--dry-run", action="store_true", help="Report planned targets without writing files")
-    parser.add_argument("--no-watcher", action="store_true", help="Sync only skills/* without updating global rules")
-    args = parser.parse_args()
+def sync(args: argparse.Namespace) -> dict[str, object]:
+    if not args.skip_validate:
+        proc = subprocess.run(
+            [sys.executable, "-X", "utf8", str(REPO_ROOT / "scripts" / "validate_skills.py")],
+            capture_output=True, encoding="utf-8", timeout=120,
+        )
+        try:
+            validation = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            return {"ok": False, "error": "Validation failed", "details": proc.stderr.strip() or str(exc)}
+        if proc.returncode or not isinstance(validation, dict) or validation.get("ok") is not True:
+            return {"ok": False, "error": "Validation failed", "validation": validation}
 
     skills = discover_repo_skills()
+    if not skills:
+        return {"ok": False, "error": f"No skills found in {SKILLS_DIR}"}
     targets = get_skill_target_roots()
     synced: dict[str, list[str]] = {}
+    removals: list[str] = []
 
     for root in targets:
         names: list[str] = []
@@ -218,6 +231,12 @@ def main() -> int:
             root.mkdir(parents=True, exist_ok=True)
         for src in skills:
             dst = root / src.name
+            if src.name in GEMINI_ONLY_SKILLS and root not in {LOCAL_HUB, GEMINI_ROOT}:
+                if dst.exists() or is_reparse_or_link(dst):
+                    removals.append(str(dst))
+                    if not args.dry_run:
+                        remove_safely(dst)
+                continue
             if not args.dry_run:
                 remove_safely(dst)
                 shutil.copytree(src, dst, ignore=IGNORE_PATTERNS)
@@ -226,22 +245,30 @@ def main() -> int:
 
     rules_report = None if args.no_watcher else sync_rules_everywhere(dry_run=args.dry_run)
 
-    print(
-        json.dumps(
-            {
-                "ok": True,
-                "dry_run": args.dry_run,
-                "source_repo": str(REPO_ROOT),
-                "skill_count": len(skills),
-                "skills": [s.name for s in skills],
-                "targets": synced,
-                "rules": rules_report,
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    )
-    return 0
+    return {
+        "ok": True,
+        "source_repo": str(REPO_ROOT),
+        "skill_count": len(skills),
+        "skills": [s.name for s in skills],
+        "targets": synced,
+        "removals": removals,
+        "rules": rules_report,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sync arvin-dev-skills and target-specific global rules across local agent clients.")
+    parser.add_argument("--dry-run", action="store_true", help="Report planned targets without writing files")
+    parser.add_argument("--no-watcher", "--no-rules", action="store_true", help="Sync only skills/* without updating global rules")
+    parser.add_argument("--skip-validate", action="store_true", help="Skip repository validation before sync")
+    args = parser.parse_args()
+    try:
+        report = sync(args)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        report = {"ok": False, "error": str(exc)}
+    report["dry_run"] = args.dry_run
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["ok"] else 1
 
 
 if __name__ == "__main__":

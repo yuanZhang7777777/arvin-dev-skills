@@ -56,7 +56,7 @@ python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" inbox --tar
 
 ### 节奏 C：项目收尾 / 每周 15 分钟——批量复盘、评测与裁剪（Prune）
 对照 [references/anthropic-rubric.md](references/anthropic-rubric.md) 对 7 个 Skill 与 3 份全局规则做定期体检：
-1. 查看状态与待处理收件箱：
+1. 查看状态与待处理收件箱（`status` 会自动按 `target` 聚合统计，并在 `repeated_targets` 高亮出现 ≥2 次的高频目标，提示优先走升维阶梯）：
    ```powershell
    python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" status
    ```

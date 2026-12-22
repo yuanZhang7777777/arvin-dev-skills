@@ -2,6 +2,27 @@
 
 所有对本研发 Skill 套件的显著改动均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.4.0] - 2026-12-22
+
+### Fixed
+- **子代理身份隔离与零串台（P0）**：
+  - `rules/orchestrator-gemini.md` 与 `skills/dev-orchestrate/SKILL.md` 首行加入身份闸门（非 `gemini-4-neon` 或消息任意位置含 `【T3子代理】`/`[T3 Code: the agent in T3 thread` 即忽略），彻底防止 Claude / Codex 子代理误读主控规则；
+  - `rules/codex-child.md` 改为任意位置匹配子代理标记、优先级覆盖全局**及项目级**副作用条款、明确屏蔽 `dev-orchestrate`、`Documentation alignment gate`、`neat-freak`、`Work log`、`obsidian-memory`；
+  - `scripts/sync_skills.py` 改为 `dev-orchestrate` 仅分发到 Gemini 侧与本地 Hub，并自动清理 `~/.agents/skills`、`~/.claude/skills` 历史副本；同步前强制执行校验并如实回报 `ok`。
+- **`preflight_check.py` 三项硬伤修复 + 回归测试（P0）**：
+  - `run_git` 强制 `-c core.quotepath=off`，彻底修复中文文件名绕过敏感文件/语法/CRLF 扫描的漏洞；
+  - 默认扫描范围自动并入相对上游的已提交未推送差异（`@{u}...HEAD`），扫描数为 0 时输出明确警告；
+  - 已跟踪 `.sh` 改用 `git ls-files --eol` 区分索引 CRLF（阻断）与 Windows `core.autocrlf=true` 仅工作区 CRLF（降级为警告），消除误报；
+  - 新增零依赖标准库单测 `tests/test_preflight.py`（7 个用例全覆盖）。
+
+### Changed
+- **大幅 No-Prose 瘦身与口径收口（P1）**：
+  - `rules/orchestrator-gemini.md` 从 5.2 KB 精简至约 2.1 KB，审查/重修/熔断/交付细则收口至单一维护点，消除跨文件重复膨胀；
+  - 废除混用的 `x/10` 打分，统一为唯一 `L2–L5` 实证确信度门禁（普通 CRITICAL ≥ L3，红线 ≥ L4）；
+  - 统一修复路由（第 1 次续发原线程 / 方向错直接走 2B，第 2 次必走 2B 新线程，轮次统一按修复次数计）并恢复 `dev-qa-review` 范围蔓延停手刹车；
+  - 新增 S+ 3 段迷你 Brief、限定重型发版条件才派 GPT 体检、量化主控上下文保护阈值（>20 文件或 >2000 行日志）、打通 `VERIFY.md` 触发与 R0 读取、升级 `dev-watcher.md` 提示与 `evolve_skill.py status` 高频 target 聚合；
+  - 升级 `scripts/validate_skills.py` 增补 `references/*.md` 断链检查、`tests/*.py` 语法检查、淘汰模型 ID 与跨文件主模型一致性检查。
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

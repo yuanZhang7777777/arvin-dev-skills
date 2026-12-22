@@ -9,8 +9,10 @@ syncing across local agent clients, and committing/pushing ONLY inside the SSOT 
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import datetime as dt
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -91,12 +93,19 @@ def cmd_status(_: argparse.Namespace) -> int:
             if in_open and line.strip().startswith("- "):
                 open_items.append(line.strip())
 
+    inbox_by_target = Counter()
+    for item in open_items:
+        match = re.match(r"^-\s+\[[^\]]+\]\s+`([^`]+)`", item)
+        inbox_by_target[match.group(1) if match else "general"] += 1
+
     out = {
         "ok": ok_val,
         "repo": str(REPO_ROOT),
         "git_dirty_entries": git_st,
         "open_inbox_count": len(open_items),
         "open_inbox_items": open_items,
+        "inbox_by_target": inbox_by_target,
+        "repeated_targets": sorted(target for target, count in inbox_by_target.items() if count >= 2),
         "validation": val_report,
     }
     print(json.dumps(out, ensure_ascii=False, indent=2))

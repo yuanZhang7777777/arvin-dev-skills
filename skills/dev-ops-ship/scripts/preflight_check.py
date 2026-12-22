@@ -47,14 +47,14 @@ TEXT_EXTENSIONS = {
 
 def run_git(repo: Path, args: list[str]) -> tuple[int, str, str]:
     proc = subprocess.run(
-        ["git", *args],
+        ["git", "-c", "core.quotepath=off", *args],
         cwd=str(repo),
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
     )
-    return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    return proc.returncode, proc.stdout.rstrip("\n"), proc.stderr.strip()
 
 
 def is_sensitive_filename(rel_path: str) -> bool:
@@ -99,32 +99,53 @@ def main() -> int:
     _, porcelain, _ = run_git(repo, ["status", "--porcelain"])
     dirty_files = [line for line in porcelain.splitlines() if line.strip()]
 
-    _, tracked_raw, _ = run_git(repo, ["ls-files"])
-    tracked_files = [f for f in tracked_raw.splitlines() if f.strip()]
-    tracked_sensitive = [f for f in tracked_files if is_sensitive_filename(f)]
+    blockers: list[str] = []
+    warnings: list[str] = []
 
-    _, untracked_raw, _ = run_git(repo, ["ls-files", "--others", "--exclude-standard"])
-    untracked_files = [f for f in untracked_raw.splitlines() if f.strip()]
+    def git_lines(*args: str) -> list[str]:
+        rc, output, err = run_git(repo, list(args))
+        if rc:
+            blockers.append(f"git {' '.join(args)} failed: {err}")
+            return []
+        return output.splitlines()
+
+    tracked_files = git_lines("ls-files")
+    tracked_sensitive = [f for f in tracked_files if is_sensitive_filename(f)]
+    untracked_files = git_lines("ls-files", "--others", "--exclude-standard")
 
     if args.scan_all_tracked:
         files_to_scan = list(dict.fromkeys(tracked_files + untracked_files))
     else:
-        _, diff_unstaged, _ = run_git(repo, ["diff", "--name-only"])
-        _, diff_staged, _ = run_git(repo, ["diff", "--cached", "--name-only"])
-        changed = [f for f in (diff_unstaged.splitlines() + diff_staged.splitlines()) if f.strip()]
+        changed = git_lines("diff", "--name-only") + git_lines("diff", "--cached", "--name-only")
+        if run_git(repo, ["rev-parse", "--verify", "--quiet", "@{u}"])[0] == 0:
+            changed.extend(git_lines("diff", "--name-only", "@{u}...HEAD"))
         files_to_scan = list(dict.fromkeys(changed + untracked_files))
+
+    if not files_to_scan:
+        warnings.append("未扫描任何变更文件，建议确认分支或使用 --scan-all-tracked")
+
+    shell_eol = {}
+    if any(rel.lower().endswith(".sh") for rel in files_to_scan):
+        for line in git_lines("ls-files", "--eol", "--", ":(icase)*.sh"):
+            info, _, path = line.partition("\t")
+            shell_eol[path] = info.split()[:2]
 
     secret_findings: list[dict[str, object]] = []
     syntax_errors: list[dict[str, str]] = []
     crlf_shell_scripts: list[str] = []
-    blockers: list[str] = []
 
     for rel in files_to_scan:
         fpath = repo / rel
+        if rel in shell_eol:
+            index, worktree = shell_eol[rel]
+            if index in {"i/crlf", "i/mixed"}:
+                crlf_shell_scripts.append(rel)
+            elif worktree in {"w/crlf", "w/mixed"}:
+                warnings.append(f"{rel} 仅工作区含 CRLF，仅影响从本地目录 docker build 或 scp。")
         if not fpath.is_file():
             continue
         suffix = fpath.suffix.lower()
-        if suffix == ".sh":
+        if suffix == ".sh" and rel not in shell_eol:
             try:
                 with fpath.open("rb") as script:
                     if any(line.endswith(b"\r\n") for line in script):
@@ -148,7 +169,6 @@ def main() -> int:
             except py_compile.PyCompileError as exc:
                 syntax_errors.append({"file": rel.replace("\\", "/"), "error": str(exc.msg)})
 
-    warnings: list[str] = []
     if not branch:
         warnings.append("Repository is in detached HEAD state.")
     elif branch in {"main", "master"}:
@@ -165,7 +185,7 @@ def main() -> int:
     if crlf_shell_scripts:
         blockers.append(
             f"CRLF detected in {len(crlf_shell_scripts)} shell script(s). "
-            "Convert to LF and add '*.sh text eol=lf' to .gitattributes."
+            "Convert to LF, add '*.sh text eol=lf' to .gitattributes, then run git add --renormalize ."
         )
 
     report = {
