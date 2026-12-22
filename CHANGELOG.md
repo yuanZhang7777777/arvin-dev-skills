@@ -2,6 +2,15 @@
 
 所有对本研发 Skill 套件的显著改动均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- 吸收 Lauren Tan (`@poteto`) 演讲《All Code Is Slop (Except Mine)》与 `pstack` 的轻量高杠杆工程实践：
+  - **`dev-skill-evolve` 升维阶梯（Encode Lessons in Structure）**：同类踩坑重复 ≥2 次优先升维为架构约束、类型/Lint/确定性脚本、回归测试，最后才写 Markdown 文字，并在新增时顺手裁剪过时或已被脚本覆盖的重复条款（No-Prose）。
+  - **`dev-ops-ship/scripts/preflight_check.py` 机械化拦截 `.sh` CRLF 换行**：把原文字 Gotcha 正式升级为确定性阻断检查（新增 `crlf_shell_scripts` 字段与可执行修复提示），同步删除冗余文字 Gotcha。
+  - **`dev-qa-review` 5 级确信度 + 核心安全事实 + 实跑取证**：审查方对高风险 `CRITICAL` 优先在系统临时目录跑一次性只读探针推至 `L4/L5`，杜绝静态盲猜；熔断新增 `Attack the Premise`（先验证两次失败共享的隐含前提）。
+  - **`dev-orchestrate` 与全局规则升级**：修复轮改为「仅极小笔误续发，首次未过/结构返工直接新开干净 GPT 线程（模板 2B）」；补充 Neon 主控上下文保护（海量扫库下沉只读 GPT）、M/L 开工前 2 句复述目标、直说权、可选 worktree 双方案赛马，以及 `dev-frontend-ui` 长期主力项目 `VERIFY.md` Feature Map 约定。
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

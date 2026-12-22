@@ -33,12 +33,13 @@
 ## Pre-Landing Review: <N> issues (<X> critical, <Y> informational)
 （若无缺陷则输出：Pre-Landing Review: No issues found.）
 
-- **[CRITICAL] (9/10) `path/to/file.py:42`** — <一句话精准描述缺陷>
-  - **证据**：`<触发代码片段>`
+- **[CRITICAL] (9/10 · 确信度 L4 脚本实跑) `path/to/file.py:42`** — <一句话精准描述缺陷>
+  - **证据**：`<触发代码片段 / 临时探针实跑命令与输出>`
   - **触发路径**：<什么输入/条件会引发什么具体后果>
   - **最小修复建议**：<具体改法>
 
-- **[INFORMATIONAL] (7/10) `path/to/file.ts:88`** — <非阻断改进建议>
+- **[INFORMATIONAL] (7/10 · 确信度 L3 推演) `path/to/file.ts:88`** — <非阻断改进建议>
 
+**核心安全事实**：<本次改动之所以安全所依赖的 1 个关键事实，及核验到的确信度等级 L2–L5>
 **验证范围与未覆盖说明**：<审了哪些 diff / 哪些外部依赖或路径未能在本地实测>
 ```

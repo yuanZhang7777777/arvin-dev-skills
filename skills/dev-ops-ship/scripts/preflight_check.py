@@ -3,7 +3,7 @@
 """
 Deterministic pre-release preflight checker for dev-ops-ship.
 Inspects Git branch, dirty state, tracked sensitive files, hardcoded secret patterns
-in current diffs/untracked files (without echoing secret values), and modified Python syntax.
+in current diffs/untracked files (without echoing secret values), Python syntax, and shell script line endings.
 Zero external dependencies; works identically on Windows, macOS, and Linux.
 """
 
@@ -116,14 +116,24 @@ def main() -> int:
 
     secret_findings: list[dict[str, object]] = []
     syntax_errors: list[dict[str, str]] = []
+    crlf_shell_scripts: list[str] = []
+    blockers: list[str] = []
 
     for rel in files_to_scan:
         fpath = repo / rel
         if not fpath.is_file():
             continue
+        suffix = fpath.suffix.lower()
+        if suffix == ".sh":
+            try:
+                with fpath.open("rb") as script:
+                    if any(line.endswith(b"\r\n") for line in script):
+                        crlf_shell_scripts.append(rel.replace("\\", "/"))
+            except OSError as exc:
+                blockers.append(f"Cannot check shell script line endings in {rel}: {exc}")
+                continue
         if fpath.stat().st_size > 2 * 1024 * 1024:
             continue
-        suffix = fpath.suffix.lower()
         name_lower = fpath.name.lower()
         if suffix in TEXT_EXTENSIONS or name_lower in {"dockerfile", "makefile", ".env"}:
             try:
@@ -146,13 +156,17 @@ def main() -> int:
     if dirty_files:
         warnings.append(f"Working tree has {len(dirty_files)} uncommitted/untracked entries.")
 
-    blockers: list[str] = []
     if tracked_sensitive:
         blockers.append(f"Tracked sensitive files detected: {tracked_sensitive}")
     if secret_findings:
         blockers.append(f"{len(secret_findings)} potential hardcoded secret(s) detected in scanned files.")
     if syntax_errors:
         blockers.append(f"{len(syntax_errors)} Python syntax error(s) detected.")
+    if crlf_shell_scripts:
+        blockers.append(
+            f"CRLF detected in {len(crlf_shell_scripts)} shell script(s). "
+            "Convert to LF and add '*.sh text eol=lf' to .gitattributes."
+        )
 
     report = {
         "ok": len(blockers) == 0,
@@ -164,6 +178,7 @@ def main() -> int:
         "tracked_sensitive_files": tracked_sensitive,
         "secret_findings": secret_findings,
         "python_syntax_errors": syntax_errors,
+        "crlf_shell_scripts": crlf_shell_scripts,
         "warnings": warnings,
         "blockers": blockers,
     }

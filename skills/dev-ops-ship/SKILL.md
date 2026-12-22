@@ -37,9 +37,9 @@ python -X utf8 "<SKILL_DIR>/scripts/preflight_check.py" --repo "."
 - 未提交改动与未跟踪文件清单；
 - 是否误追踪 `.env` / `*.pem` / `*.key` 等敏感文件；
 - 当前 diff 中是否命中疑似硬编码 API Key / Token / 私钥块（仅报文件名与行号，绝不回显明文）；
-- 变更 `.py` 文件的基础语法编译检查。
+- 变更 `.py` 文件的基础语法编译检查，以及 `.sh` 脚本是否含 Windows CRLF（`\r\n`）换行（命中即阻断并提示转 LF + `.gitattributes`）。
 
-> **门禁**：若 `secret_findings` 或 `tracked_sensitive_files` 非空，**立即中止发布**，先清理密钥并核查是否需要轮换泄露凭证。
+> **门禁**：若 `secret_findings`、`tracked_sensitive_files`、`python_syntax_errors` 或 `crlf_shell_scripts` 非空，**立即中止发布**，先修复或清理密钥并核查是否需要轮换泄露凭证。
 
 ### Step 2：核对测试与审查前置条件
 - 确认核心单元测试/构建已通过（如 `pytest` / `npm run build` / `docker build`），且 `dev-qa-review` 未遗留未解决的 `CRITICAL` 问题。
@@ -66,7 +66,6 @@ python -X utf8 "<SKILL_DIR>/scripts/preflight_check.py" --repo "."
 ## Gotchas（踩坑清单）
 
 - **`.env` 曾提交过一次，后面加进 `.gitignore` 并不会从 Git 历史里消失**：必须用 `git ls-files` 确认已不再被追踪；若曾推过远端，必须立刻轮换密钥。
-- **Windows CRLF 换行符导致 Linux 容器启动脚本报 `exec format error` / `$'\r': command not found`**：所有 `.sh` 入口脚本强制 LF 换行并在 `.gitattributes` 锁定。
 - **Nginx 反向代理 SSE / WebSocket 时默认缓冲卡住流式输出**：LLM 流式接口必须在 Nginx location 配置 `proxy_buffering off;`、`proxy_read_timeout 300s;` 及 WebSocket `Upgrade`/`Connection` 头。
 - **Docker 容器内没设非 root 用户或漏挂持久化卷**：数据库/上传文件未挂命名卷或宿主机目录，容器重建一次直接清库。
 - **只看 `docker compose up -d` 返回 0 就以为上线成功**：容器可能 2 秒后因缺环境变量 `CrashLoop` 退出——上线后必须查 `docker compose ps` 与最近 50 行日志 + 真实 HTTP 健康探针。

@@ -23,6 +23,14 @@ description: >-
   - **不进本仓库**：单个业务项目独有的目录结构、内部业务术语或私有配置，应沉淀在该项目自己的 `AGENTS.md` / `CLAUDE.md`，保持本仓库纯净的跨项目通用性。
 - **绝不污染当前业务项目的 Git 历史**：即便当前会话工作目录在某个业务项目里，所有 `git commit / push` 都显式限定在 `E:\develop\arvin-dev-skills` 内执行。
 
+## 踩坑升维阶梯（Encode Lessons in Structure — 先机械拦截，最后才写文字）
+
+同一类踩坑或返工出现 **≥ 2 次** 时，按强制力从高到低处理，**绝不把所有坑都堆成 Markdown 文字祈祷模型自觉遵守**：
+1. **改架构 / API**：消除坏路径或清理仓库里的旧坏样本（Code is memory，留一份烂补丁就会被后续 Agent 复制百遍）；
+2. **加类型 / Lint / 确定性脚本**：写进项目 lint 或 `dev-ops-ship/scripts/preflight_check.py`，且报错信息里直接给出正确替代写法；
+3. **补行为回归测试**：保证破坏行为时测试必红；
+4. **最后才是文字规则**：只把无法机械检查的“判断类”经验沉淀进 Skill，并在新增时顺手删掉已被脚本或新模型覆盖的旧文字（以删促精，绝不在机械检查旁边留重复废话）。
+
 ## 3 种演进节奏（按当下忙闲自动选）
 
 ### 节奏 A：忙着赶需求时——5 秒丢进演进收件箱（不打断业务流）
@@ -53,9 +61,9 @@ python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" inbox --tar
    python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" status
    ```
 2. 把 `EVOLUTION_INBOX.md` 里反复出现的真痛点合并进对应 Skill（一次性偶发小事直接丢弃，不堆垃圾规则）。
-3. **淘汰过期规则（Prune）**：
+3. **淘汰过期规则与删废话（Prune & No-Prose）**：
    - 区分 **Capability Uplift**（补旧模型短板的繁琐碎步骤，若新模型已经原生做得很好，果断删掉减负）与 **Encoded Preference**（团队/个人长期硬规范，保留打磨）。
-   - 清理彼此冲突的规则，确保同一条红线只在一个主责 Skill 里维护。
+   - 凡已升级为脚本/Lint/类型检查的条款，**彻底删除对应的重复文字**；清理彼此冲突的规则，确保同一条红线只在一个主责 Skill 里维护。
 4. **同步更新评测集**：若曾发生“该触发没触发”或“不该触发乱触发”，把真实原话补进 `evals/trigger_evals.json`，再精调 `description`。
 
 ## 脱敏硬门禁（公开仓库安全红线）
