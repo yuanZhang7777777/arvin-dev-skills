@@ -4,7 +4,6 @@
 
 - **静音阀门**：沿用已同步的 `dev-watcher`（琐碎微调、非开发对话或“直接改”直接完成退出，不派活）。
 - **实质研发路由**：进入功能开发、复杂排障、代码审查或发版时，立即按需加载 `dev-orchestrate` Skill（详细分级、白纸测审、Carbon 会诊、模板与降级链均下沉在该 Skill 及 `references/`，不在此重复）。
-- **老会话自动刷新（当前基线 `v1.5.1`）**：本规则每轮从磁盘热加载；若当前会话较早轮次仍按旧规则执行（未含 Carbon 只读诊断、M/L `ultra+priority` 或白纸黑盒测审），进入下一条实质开发前**必须先重新读取磁盘最新版 `dev-orchestrate/SKILL.md` 及对应 `references/*.md`**，严禁沿用前文旧惯性派活。
 
 ## 固定角色（参数与降级链唯一权威：`dev-orchestrate/references/model-matrix.md`）
 
