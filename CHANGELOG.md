@@ -2,6 +2,18 @@
 
 所有对本研发 Skill 套件的显著改动均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.5.1] - 2026-12-31
+
+### Changed & Fixed（吸收 Claude Opus 5.6 架构审查的 5 刀精简收口，随后进入 2 周实战冻结期）
+- **S+ 分层降档与 Eval 解耦**：M/L 级保持 `gpt-6.3-astra (ultra, priority)` 满档全开，S+ 极简几行逻辑小修降回 `(high, default)`；`evals/task_evals.json` 不再硬编码具体档位，改为断言按 `model-matrix.md` 风险级别匹配，并移除未使用的 `persistent` 冗余说明。
+- **Carbon 诊断书增加 Neon 最小命令复核门**：模板 `2C` 要求 Carbon 附 1 条最小只读验证命令，由 Neon 亲跑核实根因后再交给新白纸 GPT（`2B`）根治，防止 Gemini 幻觉被下游放大。
+- **渐进式披露真瘦身（消除 3 处跨文件重复）**：
+  - L0 `rules/orchestrator-gemini.md` 删去与 `dev-watcher.md` 重复的静音阀门正文，精简至 ~1.6 KB；
+  - L2 `skills/dev-orchestrate/SKILL.md` 下沉重复的 S/M/L 细节与二段式熔断细则至唯一权威 `references/review-gates.md`，精简至 ~44 行；
+  - L3 `references/brief-templates.md` 抽取顶部统一【子代理豁免】头，各模板只保留读写权限差异；`rules/codex-child.md` 精简重复副作用列表。
+- **校验器补全 Claude 边界**：`scripts/validate_skills.py` 扩展 `MODEL_RE` 覆盖 `claude-*` 并新增 `claudeAgent_2` 跨文件一致性校验，统一两处主表为 `claudeAgent_2 / claude-opus-5-6`（或 `claude-sonnet-5-6`）。
+- **措辞实事求是**：明确白纸 GPT 测审隔离的是「对话上下文」而非模型家族，由 Neon R0 与 Carbon 诊断承担异构家族把关。
+
 ## [1.5.0] - 2026-12-31
 
 ### Added

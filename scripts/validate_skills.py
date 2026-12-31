@@ -31,7 +31,8 @@ LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 RULE_MAX_BYTES = 20_000  # Leave 4 KB safety headroom under Antigravity's 24,000-byte per-file cap
 ORCHESTRATOR_WARN_BYTES = 4_000
 RETIRED_MODELS = ("gpt-6.2-astra", "gpt-6-astra")
-MODEL_RE = re.compile(r"\b(?:gpt|gemini)-[a-z0-9]+(?:[.-][a-z0-9]+)*\b")
+MODEL_RE = re.compile(r"\b(?:gpt|gemini|claude)-[a-z0-9]+(?:[.-][a-z0-9]+)*\b")
+PROVIDER_INSTANCE_RE = re.compile(r"\bclaudeAgent_\d+\b")
 REQUIRED_RULES = [
     ("dev-watcher.md", 80),
     ("orchestrator-gemini.md", 80),
@@ -203,14 +204,20 @@ def validate_models() -> list[str]:
         errors.append(f"Missing {matrix.relative_to(REPO_ROOT)}")
     elif rule.is_file():
         # 只对照参数表中的主模型，降级链允许使用其他 ID。
+        rule_text = rule.read_text(encoding="utf-8")
         rows = [line for line in matrix.read_text(encoding="utf-8").splitlines() if line.startswith("|")]
-        expected = set(MODEL_RE.findall("\n".join(rows)))
-        actual = set(MODEL_RE.findall(rule.read_text(encoding="utf-8")))
-        for prefix in ("gemini-", "gpt-"):
+        rows_text = "\n".join(rows)
+        expected = set(MODEL_RE.findall(rows_text))
+        actual = set(MODEL_RE.findall(rule_text))
+        for prefix in ("gemini-", "gpt-", "claude-"):
             ids = sorted(m for m in expected if m.startswith(prefix))
             used = sorted(m for m in actual if m.startswith(prefix))
             if not ids or ids != used:
                 errors.append(f"Primary model mismatch: {rule.name} {used} vs {matrix.name} {ids}.")
+        exp_providers = sorted(set(PROVIDER_INSTANCE_RE.findall(rows_text)))
+        act_providers = sorted(set(PROVIDER_INSTANCE_RE.findall(rule_text)))
+        if exp_providers != act_providers:
+            errors.append(f"Provider instance mismatch: {rule.name} {act_providers} vs {matrix.name} {exp_providers}.")
     return errors
 
 
