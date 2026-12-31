@@ -13,6 +13,7 @@
   - L3 `references/brief-templates.md` 抽取顶部统一【子代理豁免】头，各模板只保留读写权限差异；`rules/codex-child.md` 精简重复副作用列表。
 - **校验器补全 Claude 边界**：`scripts/validate_skills.py` 扩展 `MODEL_RE` 覆盖 `claude-*` 并新增 `claudeAgent_2` 跨文件一致性校验，统一两处主表为 `claudeAgent_2 / claude-opus-5-6`（或 `claude-sonnet-5-6`）。
 - **措辞实事求是**：明确白纸 GPT 测审隔离的是「对话上下文」而非模型家族，由 Neon R0 与 Carbon 诊断承担异构家族把关。
+- **老会话零手动口令自动热刷新**：在 L0 `rules/orchestrator-gemini.md` 增加 1 行 `v1.5.1` 基线刷新指令——利用 Antigravity 每轮热加载插件规则的特性，旧会话收到新开发消息时自动重读磁盘最新版 `dev-orchestrate` 及 `references/`，不再依赖人工贴口令或打扰后台线程。
 
 ## [1.5.0] - 2026-12-31
 
