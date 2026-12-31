@@ -56,7 +56,7 @@ python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" inbox --tar
 
 ### 节奏 C：项目收尾 / 每周 15 分钟——批量复盘、评测与裁剪（Prune）
 对照 [references/anthropic-rubric.md](references/anthropic-rubric.md) 对 7 个 Skill 与 3 份全局规则做定期体检：
-1. 查看状态与待处理收件箱（`status` 会自动按 `target` 聚合统计，并在 `repeated_targets` 高亮出现 ≥2 次的高频目标，提示优先走升维阶梯）：
+1. 查看状态、待处理收件箱与近期周工作日志（`status` 会自动按 `target` 聚合统计，并在 `repeated_targets` 高亮出现 ≥2 次的高频目标，提示优先走升维阶梯；忙着交付时收件箱常为空，可一并回溯近 1–2 周工作日志挖掘跨项目重复踩坑）：
    ```powershell
    python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" status
    ```
@@ -81,3 +81,4 @@ python -X utf8 "E:\develop\arvin-dev-skills\scripts\evolve_skill.py" inbox --tar
 - **直接修改 `~/.claude/skills/dev-*` 副本**：下次执行 `sync_skills.py` 会把副本直接覆写回旧版，所有心血白费——任何修改必须走 `E:\develop\arvin-dev-skills`。
 - **把一次性项目特有细节塞进全局开发 Skill**：只属于单个仓库的目录路径、业务术语应留在那个项目自己的 `AGENTS.md` / `CLAUDE.md`，不要污染全局通用开发 Skill。
 - **不断往上叠加规则却从不删旧规则**：Skill 越写越长会稀释模型注意力，每次新增 3 条规则时顺手检查能否合并或删除 1 条过时规则。
+- **写新 Skill 前未对齐真实运行条件就把流程写死**：动手前先核清真实环境与不可违背边界，只锁致命红线、保留创意与实现自由区，避免过度手把手导致反复推倒大改版。

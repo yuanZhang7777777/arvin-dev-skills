@@ -2,6 +2,23 @@
 
 所有对本研发 Skill 套件的显著改动均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.5.0] - 2026-12-31
+
+### Added
+- **纯血三强多模型编排升级（Neon × GPT-6.3-Astra × Carbon，禁用 Helium/Orchestrator 混合包装）**：
+  - 引入独立 `antigravity / gemini-4-carbon`（`thought_level: "high"`，**严格只读绝不改码**）作为重型架构摸底与“重复打地鼠”前兼容性救火专家，新增模板 `2C`（Carbon 深度诊断书）并与 `2B`（GPT 干净根治）贯通；
+  - 将 `codex / gpt-6.3-astra` 统一升级为满档全开（`reasoningEffort: "ultra"`, `serviceTier: "priority"`），同时完善平滑退阶降级链（`priority` → `default` → `xhigh` → `high`）；
+  - 独立干净上下文覆盖至**黑盒测试**：M 级由 1 个全新白纸 GPT 合并完成「独立黑盒边界实测 + 对抗终审」（模板 `2A`）；L 级拆分为 2 个独立白纸 GPT（先模板 `2T` 黑盒测试员，再模板 `2A` 对抗终审员）；
+  - 点名备选 Claude 同步扩充至 `claudeAgent_2 / claude-opus-5-6`（及 `claude-sonnet-5-6`），仍坚守默认零调用。
+- **九天高频实战沉淀（跨项目脱敏 Gotchas 与体检升级）**：
+  - `dev-backend-arch` 补齐 3 条跨项目高频踩坑：旧版 SQLite 3.26 兼容与 999 参数上限、大 Excel/文件流式只读防 OOM/Swap 活锁、表格导入类型污染与分页同步自然键幂等去重；
+  - `dev-frontend-ui` 补齐零外链单文件 HTML 报表/看板离线语法（`node --check`）与无溢出验收规范；
+  - `dev-skill-evolve` 在节奏 C 新增周期回溯近期周工作日志挖掘真踩坑，并补齐“先对齐真实运行条件、只锁致命红线留自由区”的 Skill 编写 Gotcha。
+
+### Changed & Pruned
+- 裁剪 9 天零使用的 `VERIFY.md` 条款（改为直接复用项目已有统一验证入口）；精简 `rules/codex-child.md` 与全局 `common-personal.md` 重复的副作用豁免条目，并补齐独立黑盒测试只读边界；
+- 更新 `scripts/validate_skills.py`：将 `gemini-4-carbon` 移出 `RETIRED_MODELS`（改拦旧版 `gpt-6-astra`），主模型跨文件一致性检查支持多个活跃 `gemini-*` 模型精确对齐。
+
 ## [1.4.0] - 2026-12-22
 
 ### Fixed

@@ -30,7 +30,7 @@ LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 RULE_MAX_BYTES = 20_000  # Leave 4 KB safety headroom under Antigravity's 24,000-byte per-file cap
 ORCHESTRATOR_WARN_BYTES = 4_000
-RETIRED_MODELS = ("gpt-6.2-astra", "gemini-4-carbon")
+RETIRED_MODELS = ("gpt-6.2-astra", "gpt-6-astra")
 MODEL_RE = re.compile(r"\b(?:gpt|gemini)-[a-z0-9]+(?:[.-][a-z0-9]+)*\b")
 REQUIRED_RULES = [
     ("dev-watcher.md", 80),
@@ -209,7 +209,7 @@ def validate_models() -> list[str]:
         for prefix in ("gemini-", "gpt-"):
             ids = sorted(m for m in expected if m.startswith(prefix))
             used = sorted(m for m in actual if m.startswith(prefix))
-            if len(ids) != 1 or ids != used:
+            if not ids or ids != used:
                 errors.append(f"Primary model mismatch: {rule.name} {used} vs {matrix.name} {ids}.")
     return errors
 

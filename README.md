@@ -21,7 +21,7 @@
 ## 7 个核心 Skill 全景图
 
 ```text
-  [0] dev-orchestrate    T3 Code 多模型协作编排（Gemini Neon xhigh 沟通把关 + GPT-6.3-Astra high/xhigh 编码与独立审查）
+  [0] dev-orchestrate    T3 Code 多模型协作编排（Gemini Neon xhigh 主控 + GPT-6.3-Astra ultra/priority 编码与白纸测审 + Gemini Carbon high 只读深度诊断）
           │
           ▼
   [1] dev-pm-spec        产品与范围把关（需求澄清 / 4种范围姿态 / 前提质疑 / 精简 PRD）
@@ -55,7 +55,7 @@ arvin-dev-skills/
 ├── EVOLUTION_INBOX.md              # 紧急开发时顺手记一条摩擦/灵感，周末批量打磨
 ├── rules/
 │   ├── dev-watcher.md              # 通用观察哨：按消息意图静音 + Skill 检查清单路由 + 返工举手提示
-│   ├── orchestrator-gemini.md      # 仅推 Antigravity/T3：Gemini Neon 主控 + GPT 执行/审查硬分工
+│   ├── orchestrator-gemini.md      # 仅推 Antigravity/T3：Gemini Neon 主控 + GPT 满档测审 + Carbon 只读诊断
 │   └── codex-child.md              # 仅推 Codex：见【T3子代理】标记跳过全局副作用，防串台递归
 ├── scripts/
 │   ├── validate_skills.py          # Anthropic 规范校验（Frontmatter/行数/断链/规则≤20KB/脱敏/Eval）
